@@ -20,7 +20,7 @@
   "dependencies": {
     "commander": "^15.0.0",
     "ioredis": "^6.0.0",
-    "ws": "^8.21.1"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@types/node": "^26.1.2",
