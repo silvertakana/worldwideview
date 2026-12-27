@@ -87,11 +87,3 @@ export interface CameraAdapter {
     /** Fetch the source's full feed and normalize to CameraFeature[]. */
     fetch(): Promise<CameraFeature[]>;
 }
-
-/**
- * Legacy alias — every existing fetcher imports this name. Kept as alias
- * to `CameraFeature` so old code keeps compiling while we migrate.
- *
- * @deprecated Use `CameraFeature` from `adapters/types` directly.
- */
-export type GdotCameraFeatureLegacy = CameraFeature;
