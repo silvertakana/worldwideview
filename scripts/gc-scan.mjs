@@ -7,6 +7,7 @@
 import { execSync } from 'node:child_process';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, resolve, relative } from 'node:path';
+import { findOrphanedPackages } from './gc-orphaned-packages.mjs';
 
 const ROOT = process.cwd();
 
@@ -261,30 +262,26 @@ function detectOrphanedRuleRefs() {
 }
 
 // ─── Detector 6: Orphaned workspace packages ─────────────────────────────────
+function readPackageManifest(pkgPath) {
+  try {
+    return JSON.parse(readFileSync(join(pkgPath, 'package.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 function detectOrphanedPackages() {
   try {
     const wsInfo = run('pnpm list --recursive --depth=0 --json 2>/dev/null');
     if (!wsInfo) return;
-    const pkgs = JSON.parse(wsInfo);
-    const allNames = new Set(pkgs.map(p => p.name).filter(Boolean));
-    const reverseDepCount = Object.fromEntries([...allNames].map(n => [n, 0]));
-    for (const pkg of pkgs) {
-      for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
-        if (reverseDepCount[dep] !== undefined) reverseDepCount[dep]++;
-      }
-    }
-    for (const [name, count] of Object.entries(reverseDepCount)) {
-      const pkg = pkgs.find(p => p.name === name);
-      if (!pkg?.path?.includes('/packages/')) continue;
-      if (count === 0) {
-        add({
-          type: 'orphaned-package',
-          tier: 'B',
-          name,
-          path: relative(ROOT, pkg.path),
-          description: `Workspace package '${name}' has no reverse dependencies inside the monorepo — consider removing`,
-        });
-      }
+    for (const { name, path } of findOrphanedPackages(JSON.parse(wsInfo), readPackageManifest)) {
+      add({
+        type: 'orphaned-package',
+        tier: 'B',
+        name,
+        path: relative(ROOT, path),
+        description: `Workspace package '${name}' has no reverse dependencies inside the monorepo — consider removing`,
+      });
     }
   } catch { /* skip if pnpm unavailable */ }
 }
